@@ -22,6 +22,7 @@ void Physics::Update(float alpha) const
 {
 	if (!enable)
 		return;
+
 	JPH::BodyIDVector activeBodies;
 	physicsSystem->GetActiveBodies(JPH::EBodyType::RigidBody, activeBodies);
 	for (JPH::BodyID bodyID : activeBodies)
@@ -30,7 +31,7 @@ void Physics::Update(float alpha) const
 		if (userData != 0)
 		{
 			if (Physicalbody* pb = reinterpret_cast<Physicalbody*>(bodyInterface->GetUserData(bodyID)))
-				pb->UpdateParentTransform(alpha);
+				pb->UpdateObjectTransform(alpha);
 		}
 	}
 }
@@ -39,6 +40,8 @@ void Physics::FixedUpdate(float deltaTime)
 {
 	if (!enable)
 		return;
+
+	SyncTransform();
 	physicsSystem->Update(deltaTime, 1, tempAllocator, jobSystem);
 	UpdateActiveBodies();
 	UpdateCallBacks();
@@ -79,6 +82,14 @@ Physics& Physics::GetInstance()
 {
 	static Physics instance;
 	return instance;
+}
+
+void Physics::SyncTransform()
+{
+	for (Physicalbody* pb : syncBodies)
+		pb->UpdatePhysicsTransform();
+
+	syncBodies.clear();
 }
 
 void Physics::UpdateCallBacks()
@@ -130,19 +141,21 @@ void Physics::UpdateActiveBodies() const
 	{
 		Physicalbody* pb = reinterpret_cast<Physicalbody*>(bodyInterface->GetUserData(bodyID));
 
+		JPH::RVec3 pos = bodyInterface->GetPosition(bodyID);
+		JPH::Quat rot = bodyInterface->GetRotation(bodyID);
 		Math::Vector3D position = {
-			bodyInterface->GetPosition(bodyID).GetX(),
-			bodyInterface->GetPosition(bodyID).GetY(),
-			bodyInterface->GetPosition(bodyID).GetZ()
+			pos.GetX(),
+			pos.GetY(),
+			pos.GetZ()
 		};
 		Math::Quaternion rotation = {
-			bodyInterface->GetRotation(bodyID).GetX(),
-			bodyInterface->GetRotation(bodyID).GetY(),
-			bodyInterface->GetRotation(bodyID).GetZ(),
-			bodyInterface->GetRotation(bodyID).GetW()
+			rot.GetX(),
+			rot.GetY(),
+			rot.GetZ(),
+			rot.GetW()
 		};
-		pb->SetPositionAfterPhysics(position);
-		pb->SetRotationAfterPhysics(rotation);
+		pb->SetPhysicsPosition(position);
+		pb->SetPhysicsRotation(rotation);
 	}
 }
 

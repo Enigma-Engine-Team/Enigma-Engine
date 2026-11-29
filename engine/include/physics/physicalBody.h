@@ -37,33 +37,33 @@ public:
     float GetGravityFactor() const;
     void SetGravityFactor(float _gravity) const;
 
-    void UpdateWorldTransform(GameObject* go);
-    Transform BuildBodyTransform(GameObject* go);
-    //Usual functions in order to update the transform of the gameobject after physics simulation
-    //and to update the physics transform after changing the transform of the gameobject
-    void UpdateParentTransform(float alpha) const;
-    void UpdatePhysicsTransform(bool changedScale);
-    void SetPositionAfterPhysics(const Math::Vector3D _positionAfterPhysics);
-    void SetRotationAfterPhysics(const Math::Quaternion _rotationAfterPhysics);
+    void UpdateObjectTransform(float alpha) const;
+    void UpdatePhysicsTransform();
+    void SetPhysicsPosition(Math::Vector3D positionAfterPhysics);
+    void SetPhysicsRotation(Math::Quaternion rotationAfterPhysics);
 
     Body* GetBody() const { return body; }
     void AddBody(Body* _body);
     void RemoveBody(const Body* _body);
     void Rebuild();
+    bool RegisterBodyToPhysics();
 
     CollisionManager* collisionManager;
     GameObject* gameObject;
 
 private:
+    Transform BuildBodyTransform(GameObject* go);
+    void UpdateWorldTransform(GameObject* go);
+    void ResetInterpolation(const Math::Vector3D& pos, const Math::Quaternion& rot);
     void SetActualParameters();
     JPH::ShapeRefC CreateCompound(const std::vector<Collider*> &coll);
 
     std::vector<Collider*> colliders;
 
-    Math::Vector3D previousPositionAfterPhysics;
-    Math::Vector3D positionAfterPhysics;
-    Math::Quaternion previousRotationAfterPhysics;
-    Math::Quaternion rotationAfterPhysics;
+    Math::Vector3D physicsPosition;
+    Math::Vector3D previousPhysicsPosition;
+    Math::Quaternion physicsRotation;
+    Math::Quaternion previousPhysicsRotation;
     MotionType motionType;
     Layers layer;
     Body* body;

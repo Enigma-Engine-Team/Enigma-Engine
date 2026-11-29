@@ -36,7 +36,7 @@ void BoxCollider::Create()
 void BoxCollider::SetComponent()
 {
 	shape = new JPH::BoxShape(ToHalfExtents(GetGlobalScale(gameObject) * scale));
-	gameObject->physicalBody->Rebuild();
+	gameObject->physicalBody->RegisterBodyToPhysics();
 }
 
 void BoxCollider::OnDraw(Math::Vector3D camPos)
@@ -57,6 +57,7 @@ void BoxCollider::SetScale()
 		return;
 
 	shape = new JPH::BoxShape(ToHalfExtents(GetGlobalScale(gameObject) * scale));
+	gameObject->physicalBody->RegisterBodyToPhysics();
 }
 
 void BoxCollider::Destroy()
@@ -79,5 +80,5 @@ void BoxCollider::RTTRSetScale(Math::Vector3D _scale)
 		_scale.z = 0.001f;
 	this->scale = _scale;
 	shape = new JPH::BoxShape(ToHalfExtents(GetGlobalScale(gameObject) * scale));
-	gameObject->physicalBody->Rebuild();
+	gameObject->physicalBody->RegisterBodyToPhysics();
 }

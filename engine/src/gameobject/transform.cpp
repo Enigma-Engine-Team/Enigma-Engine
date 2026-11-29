@@ -2,137 +2,65 @@
 #include "scenes/scene_graph.h"
 #include "gameobject/gameobject.h"
 #include "scenes/scene_manager.h"
-#include "utilities/shortcut.h"
 #include "window/input_manager.h"
 
 RTTR_REGISTRATION
 {
 	rttr::registration::class_<Transform>("Transform")
-		 .property("position", &Transform::GetPosition, &Transform::SetPosition)
+		 .property("position", &Transform::GetPosition, &Transform::RTTRSetPosition)
 		 .property("rotation", &Transform::GetRotation, &Transform::SetRotation)
 		 .property("scale", &Transform::GetScale, &Transform::SetScale);
 }
 
-Transform::Transform(Math::Vector3D pos, Math::Quaternion rot, Math::Vector3D scale)
+Transform::Transform(const Math::Vector3D pos, const Math::Quaternion rot, const Math::Vector3D scale)
 {
 	SetPosition(pos);
 	SetRotation(rot);
 	SetScale(scale);
 }
 
-Transform::Transform(Math::Vector3D pos, Math::Vector3D rot, Math::Vector3D scale)
+Transform::Transform(const Math::Vector3D pos, const Math::Vector3D rot, const Math::Vector3D scale)
 {
 	SetPosition(pos);
 	SetRotationToEuler(rot);
 	SetScale(scale);
 }
 
-void Transform::SetPosition(Math::Vector3D pos)
+void Transform::SetPosition(const Math::Vector3D pos, const ETransformSync sync)
 {
 	if (position == pos)
 		return;
-		
-	if (InputManager::GetMouseButton(MOUSE_BUTTON_LEFT) ||
-	   (InputManager::GetKeyDown(KEY_LEFT_CONTROL) && (InputManager::GetKeyDown(KEY_Z) || InputManager::GetKeyDown(KEY_Y))))
-	{
-		Math::Vector3D oldPos = position;
-		Action action("SetPosition", {}, gameObject->GetUUID());
-		action.action = [action, oldPos]() {
-			GameObject* go = SceneManager::GetInstance().GetCurrentScene()->GetGameObject(action.goID);
-			go->transform.SetPosition(oldPos);
-		};
-		Shortcut::AddAction(action);
-	}
 
 	position = pos;
-	isDirty = true;
-
-	if (gameObject)
-	{
-		if (gameObject->GetParent())
-			SceneGraph::GetInstance().UpdateParenting(gameObject, gameObject->GetParent()->transform.global);
-
-		if (Physicalbody* pb = gameObject->physicalBody)
-			pb->UpdatePhysicsTransform(false);
-	}
+	pendingSync = sync;
+	UpdatePhysicsRegistration(ETransformChanged::Position);
+	UpdateParenting();
 }
 
 void Transform::SetRotation(const Math::Quaternion rot)
 {
 	if (rotation == rot)
 		return;
-		
-	if (InputManager::GetMouseButton(MOUSE_BUTTON_LEFT) ||
-	   (InputManager::GetKeyDown(KEY_LEFT_CONTROL) && (InputManager::GetKeyDown(KEY_Z) || InputManager::GetKeyDown(KEY_Y))))
-	{
-		Math::Quaternion oldRot = rotation;
-		Action action("SetRotationToEuler", {}, gameObject->GetUUID());
-		action.action = [action, oldRot]() {
-			GameObject* go = SceneManager::GetInstance().GetCurrentScene()->GetGameObject(action.goID);
-			go->transform.SetRotation(oldRot);
-		};
-		Shortcut::AddAction(action);
-	}
 
 	rotation = rot;
-	isDirty = true;
-
-	if (gameObject)
-	{
-		if (gameObject->GetParent())
-			SceneGraph::GetInstance().UpdateParenting(gameObject, gameObject->GetParent()->transform.global);
-
-		if (Physicalbody* pb = gameObject->physicalBody)
-			pb->UpdatePhysicsTransform(false);
-	}
+	UpdatePhysicsRegistration(ETransformChanged::Rotation);
+	UpdateParenting();
 }
 
-void Transform::SetRotationToEuler(Math::Vector3D rot)
+void Transform::SetRotationToEuler(const Math::Vector3D rot)
 {
-	if (InputManager::GetMouseButton(MOUSE_BUTTON_LEFT) ||
-	   (InputManager::GetKeyDown(KEY_LEFT_CONTROL) && (InputManager::GetKeyDown(KEY_Z) || InputManager::GetKeyDown(KEY_Y))))
-	{
-		Math::Quaternion oldRot = rotation;
-		Action action("SetRotationToEuler", {}, gameObject->GetUUID());
-		action.action = [action, oldRot]() {
-			GameObject* go = SceneManager::GetInstance().GetCurrentScene()->GetGameObject(action.goID);
-			go->transform.SetRotation(oldRot);
-		};
-		Shortcut::AddAction(action);
-	}
-
 	Math::Quaternion rotQuat = Math::Quaternion::FromEuler(rot);
 	SetRotation(rotQuat);
 }
 
-void Transform::SetScale(Math::Vector3D _scale)
+void Transform::SetScale(const Math::Vector3D _scale)
 {
 	if (scale == _scale)
 		return;
-		
-	if (InputManager::GetMouseButton(MOUSE_BUTTON_LEFT) ||
-	   (InputManager::GetKeyDown(KEY_LEFT_CONTROL) && (InputManager::GetKeyDown(KEY_Z) || InputManager::GetKeyDown(KEY_Y))))
-	{
-		Math::Vector3D oldScale = scale;
-		Action action("SetScale", {}, gameObject->GetUUID());
-		action.action = [action, oldScale]() {
-			GameObject* go = SceneManager::GetInstance().GetCurrentScene()->GetGameObject(action.goID);
-			go->transform.SetScale(oldScale);
-		};
-		Shortcut::AddAction(action);
-	}
 
 	scale = _scale;
-	isDirty = true;
-
-	if (gameObject)
-	{
-		if (gameObject->GetParent())
-			SceneGraph::GetInstance().UpdateParenting(gameObject, gameObject->GetParent()->transform.global);
-
-		if (Physicalbody* pb = gameObject->physicalBody)
-			pb->UpdatePhysicsTransform(true);
-	}
+	UpdatePhysicsRegistration(ETransformChanged::Scale);
+	UpdateParenting();
 }
 
 void Transform::ExtractPositionFromWorld()
@@ -158,4 +86,46 @@ void Transform::ExtractScaleFromWorld()
 	Math::Vector3D col2 = { global.m[8], global.m[9], global.m[10] };
 
 	worldScale = {col0.Magnitude(), col1.Magnitude(), col2.Magnitude()};
+}
+
+void Transform::SetPositionForPhysics(const Math::Vector3D pos)
+{
+	if (position == pos)
+		return;
+
+	position = pos;
+	UpdateParenting();
+}
+
+void Transform::SetRotationForPhysics(const Math::Quaternion rot)
+{
+	if (rotation == rot)
+		return;
+
+	rotation = rot;
+	UpdateParenting();
+}
+
+void Transform::UpdatePhysicsRegistration(const ETransformChanged changed)
+{
+	if (gameObject && gameObject->physicalBody)
+	{
+		bool registered = true;
+		if (transformChanged == ETransformChanged::None)
+			registered = gameObject->physicalBody->RegisterBodyToPhysics();
+
+		if (registered && (changed != ETransformChanged::None))
+			transformChanged |= changed;
+	}
+}
+
+void Transform::UpdateParenting()
+{
+	isDirty = true;
+
+	if (gameObject)
+	{
+		if (gameObject->GetParent())
+			SceneGraph::GetInstance().UpdateParenting(gameObject, gameObject->GetParent()->transform.global);
+	}
 }

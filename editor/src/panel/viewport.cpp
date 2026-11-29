@@ -234,17 +234,15 @@ void UI::ViewportPanel::ComputeGizmos(Scene* scene, Math::Vector2D windowPos, Ma
 		else
 			ImGuizmo::DecomposeMatrixToComponents(modifiedGlobalMatrix.m, &localPos.x, &localRot.x, &localScale.x);
 
-		bool changedScale = (localScale != selectedGameObject->transform.GetScale());
-
 		selectedGameObject->SetTransform(localPos, localRot, localScale);
 
 		if (Physicalbody* pb = selectedGameObject->physicalBody)
-			pb->UpdatePhysicsTransform(changedScale);
+			pb->UpdatePhysicsTransform();
 
 		for (GameObject* child : selectedGameObject->GetChildren())
 		{
 			if (Physicalbody* pb = child->physicalBody)
-				pb->UpdatePhysicsTransform(changedScale);
+				pb->UpdatePhysicsTransform();
 		}
 	}
 

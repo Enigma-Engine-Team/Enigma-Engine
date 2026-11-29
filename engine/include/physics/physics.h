@@ -21,15 +21,17 @@ public:
 	JPH::BodyInterface* GetBodyInterface() const { return bodyInterface; }
 	JPH::PhysicsSystem* GetPhysicsSystem() const { return physicsSystem; }
 
-	std::vector<JPH::BodyPair> contactsAdded;
-	std::vector<JPH::BodyPair> contactsPersisted;
-	std::vector<JPH::BodyPair> contactsRemoved;
+
 private:
+	friend class Physicalbody;
+	friend class MyContactListener;
+
 	using CollisionScriptList = std::vector<Scripting::IScript*> CollisionManager::*;
 	using CollisionCallback = void (Scripting::IScript::*)(Physicalbody&, Physicalbody&);
 
 	Physics() = default;
 	//Update callbacks for scripts
+	void SyncTransform();
 	void UpdateCallBacks();
 	void UpdateContactList(std::vector<JPH::BodyPair>& contacts, CollisionScriptList scriptList, CollisionCallback callback);
 	void UpdateActiveBodies() const;
@@ -46,5 +48,13 @@ private:
 	JPH::JobSystemThreadPool* jobSystem = nullptr;
 	JPH::PhysicsSystem* physicsSystem = nullptr;
 	JPH::BodyInterface* bodyInterface = nullptr;
+
+	//Used for scripting callbacks
+	std::vector<JPH::BodyPair> contactsAdded;
+	std::vector<JPH::BodyPair> contactsPersisted;
+	std::vector<JPH::BodyPair> contactsRemoved;
+	//Used to sync the transform of the gameobject with the physics engine
+	std::vector<Physicalbody*> syncBodies;
+
 	bool enable = true;
 };

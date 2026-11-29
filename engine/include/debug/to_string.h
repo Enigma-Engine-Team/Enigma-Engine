@@ -3,32 +3,40 @@
 #include <string>
 #include "emath/emath.h"
 
-inline std::string ToString(int value)
+inline std::string ToString(const bool value)
+{
+	if (value)
+		return "true";
+
+	return "false";
+}
+
+inline std::string ToString(const int value)
 {
 	return std::to_string(value);
 }
 
-inline std::string ToString(size_t value)
+inline std::string ToString(const size_t value)
 {
 	return std::to_string(value);
 }
 
-inline std::string ToString(long long value)
+inline std::string ToString(const long long value)
 {
 	return std::to_string(value);
 }
 
-inline std::string ToString(float value)
+inline std::string ToString(const float value)
 {
 	return std::to_string(value);
 }
 
-inline std::string ToString(double value)
+inline std::string ToString(const double value)
 {
 	return std::to_string(value);
 }
 
-inline std::string ToString(unsigned int value)
+inline std::string ToString(const unsigned int value)
 {
 	return std::to_string(value);
 }

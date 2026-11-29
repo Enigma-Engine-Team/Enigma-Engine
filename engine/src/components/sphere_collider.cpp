@@ -37,6 +37,7 @@ void SphereCollider::SetScale()
 		return;
 
 	shape = new JPH::SphereShape(radius * GetGlobalScale(gameObject).x);
+	gameObject->physicalBody->RegisterBodyToPhysics();
 }
 
 void SphereCollider::Destroy()
@@ -51,5 +52,5 @@ void SphereCollider::SetRadius(float _radius)
 
 	this->radius = _radius;
 	shape = new JPH::SphereShape(radius * GetGlobalScale(gameObject).x);
-	gameObject->physicalBody->Rebuild();
+	gameObject->physicalBody->RegisterBodyToPhysics();
 }

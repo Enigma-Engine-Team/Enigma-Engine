@@ -26,14 +26,14 @@ void Collider::SetPosition(Math::Vector3D pos)
 {
 	position = pos;
 	if (gameObject->physicalBody)
-		gameObject->physicalBody->UpdatePhysicsTransform(false);
+		gameObject->physicalBody->RegisterBodyToPhysics();
 }
 
 void Collider::SetRotationFromEuler(Math::Vector3D rot)
 {
-	rotation = Math::Quaternion::FromEuler(rot).Conjugate();
+	rotation = Math::Quaternion::FromEuler(rot);
 	if (gameObject->physicalBody)
-		gameObject->physicalBody->UpdatePhysicsTransform(false);
+		gameObject->physicalBody->RegisterBodyToPhysics();
 }
 
 Math::Vector3D Collider::GetGlobalScale(GameObject* go)

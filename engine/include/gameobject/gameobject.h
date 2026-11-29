@@ -68,7 +68,7 @@ public:
 	void AddChild(GameObject* child);
 	void RemoveChild(GameObject* child);
 	void DetachFromParent();
-	bool IsUIElement() const { return layer == ELayer::UI ? true : false; };
+	bool IsUIElement() const { return layer == ELayer::UI; };
 	void SetLayer(ELayer newLayer) { layer = newLayer; };
 	void RebuildLayer();
 	bool IsInstancePrefab();

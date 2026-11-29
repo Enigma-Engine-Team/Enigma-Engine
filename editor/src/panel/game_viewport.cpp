@@ -103,11 +103,7 @@ void UI::GameViewportPanel::Draw()
 			ImGuizmo::DecomposeMatrixToComponents(localMatrix.m, &localPos.x, &localRot.x, &localScale.x);
 		}
 		else
-		{
 			ImGuizmo::DecomposeMatrixToComponents(modifiedGlobalMatrix.m, &localPos.x, &localRot.x, &localScale.x);
-		}
-
-		bool changedScale = (localScale != selectedGameObject->transform.GetScale());
 
 		selectedGameObject->SetTransform(localPos, localRot, localScale);
 
@@ -116,13 +112,11 @@ void UI::GameViewportPanel::Draw()
 			ImGui::End();
 			return;
 		}
-		selectedGameObject->physicalBody->UpdatePhysicsTransform(changedScale);
+		selectedGameObject->physicalBody->UpdatePhysicsTransform();
 
 		//Only work for direct children, need to be updated for gran children
 		for (GameObject* child : selectedGameObject->GetChildren())
-		{
-			child->physicalBody->UpdatePhysicsTransform(changedScale);
-		}
+			child->physicalBody->UpdatePhysicsTransform();
 	}
 
     ImGui::End();
