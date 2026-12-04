@@ -50,7 +50,7 @@ public:
 	void DeleteScripts();
 
 	void SetInstancePrefab(std::string path);
-	void SetName(const std::string &name);
+	void SetName(const std::string& name);
 	std::string GetName();
 
 	Enigma::UUID GetUUID() const { return uuid; }
@@ -58,8 +58,6 @@ public:
 	void Destroy();
 	void SetTransform(Math::Vector3D pos, Math::Quaternion quat, Math::Vector3D scale);
 	void SetTransform(Math::Vector3D pos, Math::Vector3D quat, Math::Vector3D scale);
-	Transform transform;
-	Physicalbody* physicalBody = nullptr;
 
 	GameObject* GetChild(int i) const { return children[i]; }
 	std::vector<GameObject*> GetChildren() { return children; }
@@ -67,6 +65,7 @@ public:
 	void SetParent(GameObject* _parent);
 	void AddChild(GameObject* child);
 	void RemoveChild(GameObject* child);
+
 	void DetachFromParent();
 	bool IsUIElement() const { return layer == ELayer::UI; };
 	void SetLayer(ELayer newLayer) { layer = newLayer; };
@@ -79,19 +78,28 @@ private:
 	void RegisterCompAction(const IComponent *component) const;
 	void DeleteCompAction(IComponent *component);
 	std::string GetBaseName(const std::string& _name);
-	RTTR_REGISTRATION_FRIEND
-	std::string name;
-	std::vector<IComponent*> components;
-	GameObject* parent = nullptr;
-	std::vector<GameObject*> children;
-	ELayer layer = ELayer::OBJECT;
-	bool isInstancePrefab = false;
-	std::string prefabPath = "";
-	Enigma::UUID uuid;
-
 	GameObject();
 	~GameObject() = default;
+
+public:
+	Transform transform;
+	Physicalbody* physicalBody = nullptr;
+
+private:
+	RTTR_REGISTRATION_FRIEND
 	friend class Scene;
+
+	std::vector<IComponent*> components;
+	std::vector<GameObject*> children;
+	GameObject* parent = nullptr;
+
+	ELayer layer = ELayer::OBJECT;
+	Enigma::UUID uuid;
+	std::string name;
+	std::string prefabPath = "";
+
+	bool isInstancePrefab = false;
+
 };
 
 #include "gameobject.inl"

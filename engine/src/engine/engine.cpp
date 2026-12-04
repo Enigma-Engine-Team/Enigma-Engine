@@ -276,7 +276,7 @@ void Engine::LaunchGame()
 	isRunning = true;
 }
 
-void Engine::StopGame(Time& timer)
+void Engine::StopGame()
 {
 	if (!requestStopGame)
 		return;
@@ -287,7 +287,7 @@ void Engine::StopGame(Time& timer)
 	Serializer::GetInstance().ResetAfterPlay(currentScene);
 	currentScene->LoadOnlyCurrentSceneAssets(currentScene, GetRHI());
 	currentScene->RecreateModelsLoaded(GetRHI());
-	timer.Reset();
+	Time::Reset();
 	renderer->SetSelectedGameObject(nullptr);
 	isRunning = false;
 	isPaused = false;

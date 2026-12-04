@@ -47,34 +47,32 @@ void UI::InspectorPanel::Draw()
 
 		ImGui::SetCursorPos({ ImGui::GetCursorPosX(), ImGui::GetCursorPosY() + 10.f });
 
-		DrawTransform(currentGameObject);
+		DrawTransform();
 
-		DrawAllComponents(currentGameObject);
+		DrawAllComponents();
 
-		DrawMaterial(currentGameObject, UIEditor::engine.GetEditorTexture("material_icon.png"));
+		DrawMaterial(Engine::GetEditorTexture("material_icon.png"));
 
 		ImGui::SetCursorPos({ ImGui::GetCursorPosX(), ImGui::GetCursorPosY() + 20.f});
 		ImGui::Separator();
 
-		DrawAddComponentPopUp(currentGameObject);
+		DrawAddComponentPopUp();
 	}
 
 	ImGui::End();
 }
 
-void UI::InspectorPanel::DrawAllComponents(GameObject* go)
+void UI::InspectorPanel::DrawAllComponents()
 {
-	if (go->GetComponents().empty())
+	if (currentGameObject->GetComponents().empty())
 		return;
 
-	for (IComponent* component : go->GetComponents())
+	for (IComponent* component : currentGameObject->GetComponents())
 	{
 		rttr::type t = rttr::type::get(*component);
-		auto it = UIEditor::engine.componentsMap.find(t);
-		if (it != UIEditor::engine.componentsMap.end())
-		{
-			DrawComponent(component, it->second.nameToDisplay, UIEditor::engine.GetEditorTexture(it->second.iconName));
-		}
+		auto it = Engine::componentsMap.find(t);
+		if (it != Engine::componentsMap.end())
+			DrawComponent(component, it->second.nameToDisplay, Engine::GetEditorTexture(it->second.iconName));
 	}
 }
 
@@ -95,16 +93,16 @@ void UI::InspectorPanel::DrawComponent(IComponent* component, const std::string 
 		const char* buttonText = "Make main camera";
 		ImVec2 buttonSize = { 200.f, 30.f };
 
-		if (ImGui::ImageButton(buttonText, UIEditor::engine.GetEditorTexture("active_icon.png"), ImVec2(ImGui::GetFontSize(), ImGui::GetFontSize())))
+		if (ImGui::ImageButton(buttonText, Engine::GetEditorTexture("active_icon.png"), ImVec2(ImGui::GetFontSize(), ImGui::GetFontSize())))
 			SceneManager::GetInstance().GetCurrentScene()->SetGameCam(currentGameObject);
 	}
 
 	ImGui::SameLine();
 	ImGui::SetCursorPosX(ImGui::GetWindowWidth() - (2.f * ImGui::GetFontSize()));
 
-	if (ImGui::ImageButton(s.c_str(), UIEditor::engine.GetEditorTexture("trash_icon.png"), ImVec2(ImGui::GetFontSize(), ImGui::GetFontSize())))
+	if (ImGui::ImageButton(s.c_str(), Engine::GetEditorTexture("trash_icon.png"), ImVec2(ImGui::GetFontSize(), ImGui::GetFontSize())))
 	{
-		UIEditor::engine.GetRenderer()->GetSelectedGameObject()->DeleteComponent(component);
+		Engine::GetRenderer()->GetSelectedGameObject()->DeleteComponent(component);
 		UI::Style::PopStyle();
 		ImGui::PopID();
 		return;
@@ -156,37 +154,34 @@ void UI::InspectorPanel::DrawComponent(IComponent* component, const std::string 
 	ImGui::Unindent();
 }
 
-void UI::InspectorPanel::DrawTransform(GameObject* currentGameOject)
+void UI::InspectorPanel::DrawTransform() const
 {
 	ImGuiTreeNodeFlags flag = ImGuiTreeNodeFlags_DefaultOpen;
 	flag |= ImGuiTreeNodeFlags_OpenOnArrow;
 	flag |= ImGuiTreeNodeFlags_OpenOnDoubleClick;
 	flag |= ImGuiTreeNodeFlags_SpanAvailWidth;
 
-	if (UI::CollapsingHeaderImage("Transform", UIEditor::engine.GetEditorTexture("gizmo_icon.png"), flag))
+	if (UI::CollapsingHeaderImage("Transform", Engine::GetEditorTexture("gizmo_icon.png"), flag))
 	{
 		Transform transform = currentGameObject->transform;
-		Math::Vector3D eulerRotation = transform.rotation.ToEuler();
 
 		ImGui::Indent();
 
-		if (CreateVector3Control("Position", &transform.position))
-			currentGameObject->transform.SetPosition(transform.position);
+		Math::Vector3D position = transform.GetLocalPosition();
+		Math::Vector3D eulerRotation = transform.GetLocalRotationToEuler();
+		Math::Vector3D scale = transform.GetLocalScale();
 
-		if (CreateVector3Control("Rotation", &eulerRotation))
-		{
-			transform.rotation = Math::Quaternion::FromEuler(eulerRotation);
-			currentGameObject->transform.SetRotation(transform.rotation);
-		}
+		CreateVector3Control("Position", &position);
+		CreateVector3Control("Rotation", &eulerRotation);
+		CreateVector3Control("Scale", &scale, true);
 
-		if (CreateVector3Control("Scale", &transform.scale, true))
-			currentGameObject->transform.SetScale(transform.scale);
+		currentGameObject->SetTransform(position, eulerRotation, scale);
 
 		ImGui::Unindent();
 	}
 }
 
-void UI::InspectorPanel::DrawMaterial(GameObject* currentGameObject, unsigned int textureID)
+void UI::InspectorPanel::DrawMaterial(unsigned int textureID)
 {
 	ImGuiTreeNodeFlags flag = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_SpanAvailWidth;
 	auto* mr = currentGameObject->GetComponent<MeshRenderer>();
@@ -203,7 +198,7 @@ void UI::InspectorPanel::DrawMaterial(GameObject* currentGameObject, unsigned in
 	UI::Style::PushStyle(ImGuiCol_ButtonHovered, UI::Color::EnigmaGrey5);
 	std::string s = "##SaveMaterial" + currentGameObject->GetName();
 
-	if (ImGui::ImageButton(s.c_str(), UIEditor::engine.GetEditorTexture("save_icon.png"), ImVec2(ImGui::GetFontSize(), ImGui::GetFontSize())))
+	if (ImGui::ImageButton(s.c_str(), Engine::GetEditorTexture("save_icon.png"), ImVec2(ImGui::GetFontSize(), ImGui::GetFontSize())))
 	{
 		UIEditor::engine.SaveMaterial(mr, currentGameObject->GetName());
 	}
@@ -216,8 +211,8 @@ void UI::InspectorPanel::DrawMaterial(GameObject* currentGameObject, unsigned in
 
 		ImGui::Indent();
 
-		unsigned int placeholderImg = UIEditor::engine.GetEditorTexture("image_frame_icon.png");
-		const char* payloadType = UI::ToLabel(EDragAndDropType::TEXTURE_FILE);
+		unsigned int placeholderImg = Engine::GetEditorTexture("image_frame_icon.png");
+		const char* payloadType = ToLabel(EDragAndDropType::TEXTURE_FILE);
 
 		MaterialGPUData matData = goMat->GetMaterialGPUData();
 
@@ -310,7 +305,7 @@ void UI::InspectorPanel::DrawTextureSlot(bool& useTexture, Texture& textureObj, 
 			}
 			else
 			{
-				newTex = ResourceManager::GetInstance().Create<Texture>(fileName, UIEditor::engine.GetRHI());
+				newTex = ResourceManager::GetInstance().Create<Texture>(fileName, Engine::GetRHI());
 				textureObj = *newTex;
 				useTexture = true;
 			}
@@ -417,11 +412,11 @@ void UI::InspectorPanel::DrawProperty(IComponent* component, const ComponentProp
 			ImGui::SameLine();
 			ImGui::SetCursorPosY(ImGui::GetCursorPosY() - 2.5f);
 
-			if (materialName != "")
+			if (!materialName.empty())
 			{
 				UI::Style::PushStyleFrom(ImGuiCol_Button, ImGuiCol_MenuBarBg);
 				UI::Style::PushStyleFrom(ImGuiCol_ButtonActive, ImGuiCol_ButtonHovered);
-				UI::ImageTextButton(materialName.c_str(), UIEditor::engine.GetEditorTexture("material_icon.png"), Math::Vector2D{width, height});
+				UI::ImageTextButton(materialName.c_str(), Engine::GetEditorTexture("material_icon.png"), Math::Vector2D{width, height});
 				UI::Style::PopStyle();
 			}
 			else
@@ -440,7 +435,7 @@ void UI::InspectorPanel::DrawProperty(IComponent* component, const ComponentProp
 					fileName = path.stem().string();
 					MeshRenderer* meshRenderer = currentGameObject->GetComponent<MeshRenderer>();
 					meshRenderer->SetMaterial(MaterialManager::GetInstance().GetMaterial(fileName));
-					meshRenderer->GetMaterial()->CreateMaterialData(UIEditor::engine.GetRHI());
+					meshRenderer->GetMaterial()->CreateMaterialData(Engine::GetRHI());
 				}
 				ImGui::EndDragDropTarget();
 			}
@@ -457,7 +452,7 @@ void UI::InspectorPanel::DrawProperty(IComponent* component, const ComponentProp
 			{
 				UI::Style::PushStyleFrom(ImGuiCol_Button, ImGuiCol_MenuBarBg);
 				UI::Style::PushStyleFrom(ImGuiCol_ButtonActive, ImGuiCol_ButtonHovered);
-				UI::ImageTextButton(fT->GetName().c_str(), UIEditor::engine.GetEditorTexture("text_icon.png"), Math::Vector2D{width, height});
+				UI::ImageTextButton(fT->GetName().c_str(), Engine::GetEditorTexture("text_icon.png"), Math::Vector2D{width, height});
 				UI::Style::PopStyle();
 			}
 			else
@@ -544,7 +539,7 @@ void UI::InspectorPanel::DrawProperty(IComponent* component, const ComponentProp
 				UI::Style::PushStyleFrom(ImGuiCol_ButtonActive, ImGuiCol_ButtonHovered);
 				ImGui::Text(descriptor.name.c_str());
 				ImGui::SameLine();
-				UI::ImageTextButton(goName.c_str(), UIEditor::engine.GetEditorTexture("object_icon.png"), Math::Vector2D{ width, height });
+				UI::ImageTextButton(goName.c_str(), Engine::GetEditorTexture("object_icon.png"), Math::Vector2D{ width, height });
 				UI::Style::PopStyle();
 			}
 			else
@@ -662,7 +657,7 @@ void UI::InspectorPanel::DrawComponentEntry(const char* name, const char* icon, 
 	ImGui::SameLine();
 	ImGui::SetCursorPosX(10.f);
 	ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 5.f);
-	ImGui::Image(UIEditor::engine.GetEditorTexture(icon), { 20.f, 20.f });
+	ImGui::Image(Engine::GetEditorTexture(icon), { 20.f, 20.f });
 	ImGui::SameLine();
 	ImGui::Text(name);
 
@@ -675,7 +670,7 @@ void UI::InspectorPanel::DrawComponentEntry(const char* name, const char* icon, 
 	ImGui::Spacing();
 }
 
-void UI::InspectorPanel::DrawAddComponentPopUp(GameObject* currentGameObject)
+void UI::InspectorPanel::DrawAddComponentPopUp()
 {
 	static char searchBuffer[128] = "";
 
@@ -726,9 +721,9 @@ void UI::InspectorPanel::DrawAddComponentPopUp(GameObject* currentGameObject)
 		ImGui::BeginChild("##componentList", { 0.f, 0.f }, false);
 
 		bool isScript = false;
-		for (auto& entry : UIEditor::engine.componentsMap)
+		for (auto& entry : Engine::componentsMap)
 		{
-			for (auto scriptName : Scripting::ScriptRegistry::GetInstance().GetRegisteredNames())
+			for (const auto& scriptName : Scripting::ScriptRegistry::GetInstance().GetRegisteredNames())
 			{
 				if (entry.first.get_name() == scriptName)
 				{

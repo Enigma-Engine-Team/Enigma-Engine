@@ -1,5 +1,4 @@
 #include "serialization/serializer.h"
-#include "scenes/scene_graph.h"
 #include "components/mesh_renderer.h"
 #include "scripting/iscript.h"
 #include <filesystem>

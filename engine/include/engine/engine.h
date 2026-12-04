@@ -58,13 +58,13 @@ public:
 	static unsigned int GetEditorTexture(std::string name);
 
 	static Renderer* GetRenderer() { return renderer; }
-	EnigmaRHI::ERenderAPI GetGraphicsAPI() { return context->GetRHI()->GetGraphicsAPI(); }
+	static EnigmaRHI::ERenderAPI GetGraphicsAPI() { return EnigmaRHI::IRenderInterface::GetGraphicsAPI(); }
 	static EnigmaRHI::IRenderInterface* GetRHI() { return context->GetRHI(); }
-	void SetViewportSize(float width, float height) { renderer->SetViewportSize(width, height); }
-	void SetGizmosActive(bool activated) { renderer->GetGizmoRenderer().SetGizmosActive(activated); };
-	bool IsGizmosActive() { return renderer->GetGizmoRenderer().IsGizmosActive(); };
-	bool DisplayAABB() { return renderer->GetGizmoRenderer().DisplayAABB(); };
-	void SetAABBDisplayActive(bool activated) { renderer->GetGizmoRenderer().SetDisplayAABBActive(activated); };
+	static void SetViewportSize(float width, float height) { renderer->SetViewportSize(width, height); }
+	static void SetGizmosActive(bool activated) { renderer->GetGizmoRenderer().SetGizmosActive(activated); };
+	static bool IsGizmosActive() { return renderer->GetGizmoRenderer().IsGizmosActive(); };
+	static bool DisplayAABB() { return renderer->GetGizmoRenderer().DisplayAABB(); };
+	static void SetAABBDisplayActive(bool activated) { renderer->GetGizmoRenderer().SetDisplayAABBActive(activated); };
 
 	void PickObject(Math::Vector2D viewportSize, Math::Vector2D viewportPos);
 
@@ -76,7 +76,7 @@ public:
 	bool SetComponentPropertyValue(IComponent* component, const std::string& propertyPath, const ComponentPropertyValue& value);
 
 	static void LaunchGame();
-	void StopGame(Time& timer);
+	void StopGame();
 	static void PauseGame();
 	static void RequestStopGame();
 	static void LinkDll();

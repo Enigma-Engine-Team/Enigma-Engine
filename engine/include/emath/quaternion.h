@@ -32,7 +32,7 @@ namespace Math
 		Vector3D RotateVector(const Vector3D& v) const;
 		Matrix3x3 ToRotMat3();
 		Matrix4x4 ToRotMat4();
-		Vector3D ToEuler();
+		Vector3D ToEuler() const;
 		Vector3D Forward() const;
 		Vector3D Right() const;
 		Vector3D Up() const;

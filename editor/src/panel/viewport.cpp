@@ -16,7 +16,7 @@ void UI::ViewportPanel::Draw()
 {
 	ImGui::SetNextWindowSizeConstraints(ImVec2(1, 1), ImVec2(FLT_MAX, FLT_MAX));
 
-	if(UIEditor::engine.IsRunning())
+	if(Engine::IsRunning())
 		UI::Style::PushInGameStyle();
 	else
 		UI::Style::PushMenuBarStyle();
@@ -34,7 +34,7 @@ void UI::ViewportPanel::Draw()
 	float width = ImGui::GetContentRegionAvail().x;
 	float height = ImGui::GetContentRegionAvail().y;
 
-	UIEditor::engine.SetViewportSize(width * 2.f, height * 2.f);
+	Engine::SetViewportSize(width * 2.f, height * 2.f);
 
 	ImGui::Image
 	(
@@ -91,30 +91,31 @@ void UI::ViewportPanel::AddMenuBarButton()
 	float padding = 2.5f;
 	ImGui::SetCursorPosX((ImGui::GetContentRegionAvail().x / 2.f) - ImGui::GetFontSize() - (2.f * padding));
 
-	unsigned int playPauseTexture = UIEditor::engine.GetEditorTexture(UIEditor::engine.IsRunning() ? "pause_icon.png" : "play_icon.png");
+	unsigned int playPauseTexture = Engine::GetEditorTexture(Engine::IsRunning() ? "pause_icon.png" : "play_icon.png");
 
 	if (ImGui::ImageButton("##Play", (ImTextureID)playPauseTexture, ImVec2{ ImGui::GetFontSize(), ImGui::GetFontSize() }))
 	{
-		if (UIEditor::engine.IsRunning())
-			UIEditor::engine.PauseGame();
+		if (Engine::IsRunning())
+			Engine::PauseGame();
 		else
-			UIEditor::engine.LaunchGame();
+			Engine::LaunchGame();
 
 		UIEditor::makeGameSelected = true;
 	}
 
-	if (ImGui::ImageButton("##Stop", (ImTextureID)UIEditor::engine.GetEditorTexture("stop_icon.png"), ImVec2{ ImGui::GetFontSize(), ImGui::GetFontSize() }))
-		UIEditor::engine.RequestStopGame();
+
+	if (ImGui::ImageButton("##Stop", (ImTextureID)Engine::GetEditorTexture("stop_icon.png"), ImVec2{ ImGui::GetFontSize(), ImGui::GetFontSize() }))
+		Engine::RequestStopGame();
 
 	ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - (3.f * ImGui::GetFontSize()) - (2.f * padding));
 
-	bool displayAABB = UIEditor::engine.DisplayAABB();
-	UI::CreateCheckboxImage("DisplayAABB", &displayAABB, UIEditor::engine.GetEditorTexture("AABB_icon.png"), UIEditor::engine.GetEditorTexture("non_AABB_icon.png"));
-	UIEditor::engine.SetAABBDisplayActive(displayAABB);
+	bool displayAABB = Engine::DisplayAABB();
+	UI::CreateCheckboxImage("DisplayAABB", &displayAABB, Engine::GetEditorTexture("AABB_icon.png"), Engine::GetEditorTexture("non_AABB_icon.png"));
+	Engine::SetAABBDisplayActive(displayAABB);
 
-	bool showGizmos = UIEditor::engine.IsGizmosActive();
-	UI::CreateCheckboxImage("ShowGizmos", &showGizmos, UIEditor::engine.GetEditorTexture("gizmo_renderer_icon.png"), UIEditor::engine.GetEditorTexture("non_gizmo_renderer_icon.png"));
-	UIEditor::engine.SetGizmosActive(showGizmos);
+	bool showGizmos = Engine::IsGizmosActive();
+	UI::CreateCheckboxImage("ShowGizmos", &showGizmos, Engine::GetEditorTexture("gizmo_renderer_icon.png"), Engine::GetEditorTexture("non_gizmo_renderer_icon.png"));
+	Engine::SetGizmosActive(showGizmos);
 }
 
 void UI::ViewportPanel::ComputeDragAndDrop(Scene* scene)
@@ -138,14 +139,14 @@ void UI::ViewportPanel::ComputeDragAndDrop(Scene* scene)
 				{
 					auto CreateNewGameObject = [fileName]()
 						{
-							ResourceManager::GetInstance().Create<Model>(fileName, UIEditor::engine.GetRHI());
+							ResourceManager::GetInstance().Create<Model>(fileName, Engine::GetRHI());
 						};
 					Async::GetInstance().CreateTask(CreateNewGameObject);
-					UIEditor::engine.AddModelToAwait(fileName, newGO, scene);
+					Engine::AddModelToAwait(fileName, newGO, scene);
 				}
 
-				newGO->transform.SetPosition(scene->GetEngineCam()->GetPosition() + scene->GetEngineCam()->GetForward() * 2.f);
-				UIEditor::engine.GetRenderer()->SetSelectedGameObject(newGO);
+				newGO->transform.SetLocalPosition(scene->GetEngineCam()->GetPosition() + scene->GetEngineCam()->GetForward() * 2.f);
+				Engine::GetRenderer()->SetSelectedGameObject(newGO);
 			}
 		}
 		else if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(UI::ToLabel(EDragAndDropType::TEXTURE_FILE), dropTargetFlags))
@@ -170,12 +171,12 @@ void UI::ViewportPanel::ComputeDragAndDrop(Scene* scene)
 					Model* model = ResourceManager::GetInstance().Get<Model>(mr->modelName);
 					if (!model)
 					{
-						model = ResourceManager::GetInstance().Create<Model>(newGO->GetComponent<MeshRenderer>()->modelName, UIEditor::engine.GetRHI());
-						model->CreateGPUResources(UIEditor::engine.GetRHI());
+						model = ResourceManager::GetInstance().Create<Model>(newGO->GetComponent<MeshRenderer>()->modelName, Engine::GetRHI());
+						model->CreateGPUResources(Engine::GetRHI());
 					}
 				}
-				newGO->transform.SetPosition(scene->GetEngineCam()->GetPosition() + scene->GetEngineCam()->GetForward() * 2.f);
-				UIEditor::engine.GetRenderer()->SetSelectedGameObject(newGO);
+				newGO->transform.SetLocalPosition(scene->GetEngineCam()->GetPosition() + scene->GetEngineCam()->GetForward() * 2.f);
+				Engine::GetRenderer()->SetSelectedGameObject(newGO);
 			}
 		}
 		else
@@ -190,7 +191,7 @@ void UI::ViewportPanel::ComputeDragAndDrop(Scene* scene)
 
 void UI::ViewportPanel::ComputeGizmos(Scene* scene, Math::Vector2D windowPos, Math::Vector2D windowSize) const
 {
-	GameObject* selectedGameObject = UIEditor::engine.GetRenderer()->GetSelectedGameObject();
+	GameObject* selectedGameObject = Engine::GetRenderer()->GetSelectedGameObject();
 
 	if (!selectedGameObject)
 	{
@@ -235,15 +236,6 @@ void UI::ViewportPanel::ComputeGizmos(Scene* scene, Math::Vector2D windowPos, Ma
 			ImGuizmo::DecomposeMatrixToComponents(modifiedGlobalMatrix.m, &localPos.x, &localRot.x, &localScale.x);
 
 		selectedGameObject->SetTransform(localPos, localRot, localScale);
-
-		if (Physicalbody* pb = selectedGameObject->physicalBody)
-			pb->UpdatePhysicsTransform();
-
-		for (GameObject* child : selectedGameObject->GetChildren())
-		{
-			if (Physicalbody* pb = child->physicalBody)
-				pb->UpdatePhysicsTransform();
-		}
 	}
 
 	ImGui::End();

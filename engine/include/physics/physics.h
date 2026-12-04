@@ -17,13 +17,13 @@ public:
 	void Destroy() const;
 	void ClearAllBodies() const;
 	void SetActive(bool enabled);
+	void AddSyncBody(Physicalbody* pb);
+	void RemoveSyncBody(const Physicalbody* pb);
 
 	JPH::BodyInterface* GetBodyInterface() const { return bodyInterface; }
 	JPH::PhysicsSystem* GetPhysicsSystem() const { return physicsSystem; }
 
-
 private:
-	friend class Physicalbody;
 	friend class MyContactListener;
 
 	using CollisionScriptList = std::vector<Scripting::IScript*> CollisionManager::*;
@@ -54,6 +54,7 @@ private:
 	std::vector<JPH::BodyPair> contactsPersisted;
 	std::vector<JPH::BodyPair> contactsRemoved;
 	//Used to sync the transform of the gameobject with the physics engine
+	std::vector<Physicalbody*> tempBodies;
 	std::vector<Physicalbody*> syncBodies;
 
 	bool enable = true;

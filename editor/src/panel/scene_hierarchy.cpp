@@ -80,14 +80,14 @@ void UI::SceneHierarchyPanel::Draw()
 					newGO = currentScene->AddGameObject("Directional Light");
 					Light* lightComp = newGO->AddComponent<Light>();
 					lightComp->SetLightTypeEnum(ELightType::DIRECTIONAL);
-					newGO->transform.SetRotation(newRot);
+					newGO->transform.SetLocalRotation(newRot);
 				}
 				if (ImGui::MenuItem("Spot Light"))
 				{
 					newGO = currentScene->AddGameObject("Spot Light");
 					Light* lightComp = newGO->AddComponent<Light>();
 					lightComp->SetLightTypeEnum(ELightType::SPOT);
-					newGO->transform.SetRotation(newRot);
+					newGO->transform.SetLocalRotation(newRot);
 				}
 
 				if (ImGui::MenuItem("Point Light"))
@@ -101,7 +101,7 @@ void UI::SceneHierarchyPanel::Draw()
 			}
 
 			if (newGO)
-				newGO->transform.SetPosition(newPos);
+				newGO->transform.SetLocalPosition(newPos);
 
 			if (ImGui::BeginMenu("GUI Items"))
 			{

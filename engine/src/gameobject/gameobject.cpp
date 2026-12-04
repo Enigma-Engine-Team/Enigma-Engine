@@ -1,7 +1,6 @@
 #include "gameobject/gameobject.h"
 
 #include "debug/log.h"
-#include "scenes/scene_graph.h"
 #include "scripting/iscript.h"
 #include "scripting/scripting.h"
 #include "components/text.h"
@@ -198,9 +197,7 @@ void GameObject::Destroy()
 
 void GameObject::SetTransform(Math::Vector3D pos, Math::Quaternion quat, Math::Vector3D scale)
 {
-	transform.position = pos;
-	transform.rotation = quat;
-	transform.scale = scale;
+	transform.SetTransform(pos, quat, scale);
 }
 
 void GameObject::SetTransform(Math::Vector3D pos, Math::Vector3D quat, Math::Vector3D scale)
@@ -208,9 +205,9 @@ void GameObject::SetTransform(Math::Vector3D pos, Math::Vector3D quat, Math::Vec
 	if (InputManager::GetMouseButton(MOUSE_BUTTON_LEFT) ||
 	   (InputManager::GetKeyDown(KEY_LEFT_CONTROL) && (InputManager::GetKeyDown(KEY_Z) || InputManager::GetKeyDown(KEY_Y))))
 	{
-		Math::Vector3D oldPos = transform.position;
-		Math::Vector3D oldRot = transform.rotation.ToEuler();
-		Math::Vector3D oldScale = transform.scale;
+		Math::Vector3D oldPos = transform.GetLocalPosition();
+		Math::Vector3D oldRot = transform.GetLocalRotationToEuler();
+		Math::Vector3D oldScale = transform.GetLocalScale();
 
 		Action action("SetTransform", {}, uuid);
 		action.action = [action, oldPos, oldRot, oldScale]() {
@@ -220,9 +217,7 @@ void GameObject::SetTransform(Math::Vector3D pos, Math::Vector3D quat, Math::Vec
 		Shortcut::AddAction(action);
 	}
 
-	transform.position = pos;
-	transform.rotation = Math::Quaternion::FromEuler(quat);
-	transform.scale = scale;
+	transform.SetTransform(pos, quat, scale);
 }
 
 void GameObject::SetParent(GameObject* _parent)
@@ -249,9 +244,9 @@ void GameObject::AddChild(GameObject* newChild)
 	{
 		GameObject* oldParent = newChild->parent;
 
-		this->transform.SetPosition(transform.GetWorldPosition());
-		this->transform.SetRotation(transform.GetWorldRotation());
-		this->transform.SetScale(transform.GetWorldScale());
+		this->transform.SetLocalPosition(transform.GetWorldPosition());
+		this->transform.SetLocalRotation(transform.GetWorldRotation());
+		this->transform.SetLocalScale(transform.GetWorldScale());
 
 		newChild->RemoveChild(this);
 		this->parent = nullptr;
@@ -260,18 +255,20 @@ void GameObject::AddChild(GameObject* newChild)
 			oldParent->AddChild(this);
 	}
 
-	Transform worldTransform = newChild->transform;
+	Transform& childTransform = newChild->transform;
 
 	if (GameObject* oldParent = newChild->parent)
 	{
-		worldTransform.position = oldParent->transform.worldPosition + worldTransform.position * oldParent->transform.scale;
-		worldTransform.rotation = oldParent->transform.worldRotation * worldTransform.rotation;
-		worldTransform.scale = oldParent->transform.worldScale * worldTransform.scale;
+		Transform pWorldTransform = oldParent->transform;
+
+		childTransform.SetLocalPosition(pWorldTransform.GetWorldPosition() + childTransform.GetLocalPosition() * pWorldTransform.GetLocalScale());
+		childTransform.SetLocalRotation(pWorldTransform.GetWorldRotation() * childTransform.GetLocalRotation());
+		childTransform.SetLocalScale(pWorldTransform.GetWorldScale() * childTransform.GetLocalScale());
 	}
 
-	newChild->transform.position = (worldTransform.worldPosition - this->transform.position) / this->transform.scale;
-	newChild->transform.rotation = this->transform.worldRotation.Inverse() * worldTransform.rotation;
-	newChild->transform.scale = worldTransform.worldScale / this->transform.scale;
+	childTransform.SetLocalPosition((childTransform.GetWorldPosition() - this->transform.GetLocalPosition()) / this->transform.GetLocalScale());
+	childTransform.SetLocalRotation(this->transform.GetWorldRotation().Inverse() * childTransform.GetLocalRotation());
+	childTransform.SetLocalScale(childTransform.GetWorldScale() / this->transform.GetLocalScale());
 
 	newChild->SetParent(this);
 	children.push_back(newChild);
@@ -284,18 +281,13 @@ void GameObject::RemoveChild(GameObject* child)
 
 	auto it = std::find(children.begin(), children.end(), child);
 	if (it != children.end())
-	{
 		children.erase(it);
-	}
 }
 
 void GameObject::DetachFromParent()
 {
-	if (parent)
-	{
-		if(parent->GetChildren().size() > 0)
-			parent->RemoveChild(this);
-	}
+	if (parent && !parent->GetChildren().empty())
+		parent->RemoveChild(this);
 }
 
 void GameObject::RebuildLayer()

@@ -6,17 +6,16 @@
 #include "Jolt/Physics/Body/BodyCreationSettings.h"
 #include "Jolt/Physics/Collision/Shape/StaticCompoundShape.h"
 #include "components/mesh_collider.h"
-#include "scenes/scene_graph.h"
 #include "scripting/collision_script_manager.h"
 
 Physicalbody::Physicalbody(GameObject* go)
 {
     gameObject = go;
     collisionManager = new CollisionManager();
-    previousPhysicsPosition = gameObject->transform.GetPosition();
-    physicsPosition = gameObject->transform.GetPosition();
-    previousPhysicsRotation = gameObject->transform.GetRotation();
-    physicsRotation = gameObject->transform.GetRotation();
+    previousPhysicsPosition = gameObject->transform.GetLocalPosition();
+    physicsPosition = gameObject->transform.GetLocalPosition();
+    previousPhysicsRotation = gameObject->transform.GetLocalRotation();
+    physicsRotation = gameObject->transform.GetLocalRotation();
     motionType = MotionType::STATIC;
     layer = Layers::NON_MOVING;
     body = nullptr;
@@ -27,7 +26,7 @@ void Physicalbody::Destroy()
     if (body)
     {
         Physics& physics = Physics::GetInstance();
-        std::erase(physics.syncBodies, this);
+        physics.RemoveSyncBody(this);
 
         JPH::BodyInterface* bodyInterface = physics.GetBodyInterface();
         bodyInterface->SetUserData(body->GetBodyID(), 0);
@@ -210,44 +209,18 @@ void Physicalbody::UpdateObjectTransform(float alpha) const
     const Math::Vector3D newPos = Math::Vector3D::Lerp(previousPhysicsPosition, physicsPosition, alpha);
     const Math::Quaternion newRot = Math::Quaternion::Slerp(previousPhysicsRotation, physicsRotation, alpha);
 
-    gameObject->transform.SetPositionForPhysics(newPos);
-    gameObject->transform.SetRotationForPhysics(newRot);
+    gameObject->transform.SetWorldPositionForPhysics(newPos);
+    gameObject->transform.SetWorldRotationForPhysics(newRot);
 }
 
-void Physicalbody::UpdatePhysicsTransform()
+void Physicalbody::UpdatePhysics(GameObject* go)
 {
-    if (!body)
-        return;
+    Physicalbody* pb = go->physicalBody;
+    if (pb)
+        pb->UpdatePhysicsTransform();
 
-    ETransformChanged& transformChanged = gameObject->transform.transformChanged;
-
-    if ((transformChanged & ETransformChanged::Scale) != ETransformChanged::None)
-    {
-        for (Collider* collider : colliders)
-            collider->SetScale();
-        Rebuild();
-    }
-
-    transformChanged = ETransformChanged::None;
-
-    Math::Vector3D newPos = gameObject->transform.GetWorldPosition();
-    Math::Quaternion newRot = gameObject->transform.GetWorldRotation();
-
-    Physics::GetInstance().GetBodyInterface()->SetPositionAndRotation(
-        body->GetBodyID(),
-        JPH::Vec3(newPos.x, newPos.y, newPos.z),
-        JPH::Quat(newRot.x, newRot.y, newRot.z, newRot.w),
-        JPH::EActivation::Activate
-    );
-
-    SetPhysicsPosition(newPos);
-    SetPhysicsRotation(newRot);
-
-    if (motionType == MotionType::STATIC)
-        return;
-
-    body->GetBody()->SetLinearVelocity(JPH::Vec3::sZero());
-    body->GetBody()->SetAngularVelocity(JPH::Vec3::sZero());
+    for (GameObject* child : go->GetChildren())
+        UpdatePhysics(child);
 }
 
 void Physicalbody::SetPhysicsPosition(const Math::Vector3D positionAfterPhysics)
@@ -261,7 +234,6 @@ void Physicalbody::SetPhysicsRotation(const Math::Quaternion rotationAfterPhysic
     previousPhysicsRotation = physicsRotation;
     physicsRotation = rotationAfterPhysics;
 }
-
 
 
 void Physicalbody::AddBody(Body* _body)
@@ -302,10 +274,10 @@ void Physicalbody::Rebuild()
 
     if (!body)
     {
-        const Transform bodyTransform = BuildBodyTransform(gameObject);
+        const Transform bodyTransform(gameObject->transform);
         body = new Body(finalShape, bodyTransform, motionType, layer);
         Physics::GetInstance().GetBodyInterface()->SetUserData(body->GetBodyID(), reinterpret_cast<JPH::uint64>(this));
-        ResetInterpolation(bodyTransform.GetPosition(), bodyTransform.GetRotation());
+        ResetInterpolation(bodyTransform.GetLocalPosition(), bodyTransform.GetLocalRotation());
     }
     else
     {
@@ -327,19 +299,45 @@ bool Physicalbody::RegisterBodyToPhysics()
     if (!body)
         return false;
 
-    Physics::GetInstance().syncBodies.push_back(this);
+    Physics::GetInstance().AddSyncBody(this);
     return true;
 }
 
-void Physicalbody::UpdateWorldTransform(GameObject* go)
+
+void Physicalbody::UpdatePhysicsTransform()
 {
-    if (GameObject* parent = go->GetParent())
+    if (!body)
+        return;
+
+    ETransformChanged& transformChanged = gameObject->transform.transformChanged;
+
+    if ((transformChanged & ETransformChanged::Scale) != ETransformChanged::None)
     {
-        UpdateWorldTransform(parent);
-        SceneGraph::GetInstance().UpdateParenting(go, parent->transform.global);
+        for (Collider* collider : colliders)
+            collider->SetScale();
+        Rebuild();
     }
-    else
-        SceneGraph::GetInstance().UpdateParenting(go, Math::Matrix4x4::TRS({ 0.f, 0.f, 0.f }, { 0.f, 0.f, 0.f }, { 1.f, 1.f, 1.f }));
+
+    transformChanged = ETransformChanged::None;
+
+    Math::Vector3D newPos = gameObject->transform.GetWorldPosition();
+    Math::Quaternion newRot = gameObject->transform.GetWorldRotation();
+
+    Physics::GetInstance().GetBodyInterface()->SetPositionAndRotation(
+        body->GetBodyID(),
+        JPH::Vec3(newPos.x, newPos.y, newPos.z),
+        JPH::Quat(newRot.x, newRot.y, newRot.z, newRot.w),
+        JPH::EActivation::Activate
+    );
+
+    SetPhysicsPosition(newPos);
+    SetPhysicsRotation(newRot);
+
+    if (motionType == MotionType::STATIC)
+        return;
+
+    body->GetBody()->SetLinearVelocity(JPH::Vec3::sZero());
+    body->GetBody()->SetAngularVelocity(JPH::Vec3::sZero());
 }
 
 void Physicalbody::ResetInterpolation(const Math::Vector3D& pos, const Math::Quaternion& rot)
@@ -348,17 +346,6 @@ void Physicalbody::ResetInterpolation(const Math::Vector3D& pos, const Math::Qua
     physicsPosition = pos;
     previousPhysicsRotation = rot;
     physicsRotation = rot;
-}
-
-Transform Physicalbody::BuildBodyTransform(GameObject* go)
-{
-    UpdateWorldTransform(go);
-
-    Transform bodyTransform;
-    bodyTransform.SetPosition(go->transform.GetWorldPosition());
-    bodyTransform.SetRotation(go->transform.GetWorldRotation());
-    bodyTransform.SetScale(go->transform.GetWorldScale());
-    return bodyTransform;
 }
 
 void Physicalbody::SetActualParameters()

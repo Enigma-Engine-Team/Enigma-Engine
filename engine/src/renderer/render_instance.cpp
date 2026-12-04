@@ -131,7 +131,7 @@ void RenderInstance::ForwardPass(EnigmaRHI::ICommandBuffer& cmd)
     sorted.reserve(transparentObjects.size());
     Math::Vector3D camPos = camera.GetPosition();
     for (GameObject* go : transparentObjects)
-        sorted.push_back({ (camPos - go->transform.GetPosition()).SquaredMagnitude(), go });
+        sorted.push_back({ (camPos - go->transform.GetLocalPosition()).SquaredMagnitude(), go });
     std::sort(sorted.begin(), sorted.end(), [](const TransparentEntry& a, const TransparentEntry& b) { return a.distance > b.distance; });
 
     for (const auto& entry : sorted)

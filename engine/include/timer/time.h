@@ -1,25 +1,26 @@
 #pragma once
-#include <__msvc_chrono.hpp>
+#include <chrono>
 #include "../utilities/macro.h"
 
 class ENIGMA_API Time {
 public:
-    Time();
-    void Reset();
-    void Update();
-    bool Accumulate();
+    Time() = delete;
+    ~Time() = delete;
+    static void Reset();
+    static void Update();
+    static bool Accumulate();
     static float GetTime() { return std::chrono::duration<float>(std::chrono::high_resolution_clock::now() - startTime).count(); }
     //Get the time accumulated with the Accumulate function
-    float GetDeltaTime() const { return deltaTime; }
-    float GetFixedDeltaTime() const { return fixedDeltaTime; }
-    float GetAccumulator() const { return accumulator; }
-    float GetAlpha() const { return accumulator / fixedDeltaTime; }
+    static float GetDeltaTime() { return deltaTime; }
+    static float GetFixedDeltaTime() { return fixedDeltaTime; }
+    static float GetAccumulator() { return accumulator; }
+    static float GetAlpha() { return accumulator / fixedDeltaTime; }
 
 private:
-    std::chrono::steady_clock::time_point currentTime;
-    std::chrono::steady_clock::time_point lastTime;
-    float deltaTime;
-    float fixedDeltaTime;
-    float accumulator = 0.0f;
+    inline static std::chrono::steady_clock::time_point currentTime;
+    inline static std::chrono::steady_clock::time_point lastTime;
+    inline static float deltaTime;
+    inline static float fixedDeltaTime = 1.f / 60.f;
+    inline static float accumulator = 1.f / 60.f;
     inline static const auto startTime = std::chrono::high_resolution_clock::now();
 };

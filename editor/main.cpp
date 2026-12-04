@@ -15,7 +15,6 @@
 
 int main()
 {
-	Time timer;
 	Window window;
 	window.SetCursorPosCallBack(InputManager::MousePositionCallback);
 	window.SetScrollCallBack(InputManager::MouseScrollCallback);
@@ -40,11 +39,10 @@ int main()
 
 	engine.CreateContext();
 
-	float timeBeforeDeserialization = Time::GetTime();
 	Serializer::GetInstance().DeserializeScene(scene);
-	Debug::Log("Time to deserialize scene: " + ToString(Time::GetTime() - timeBeforeDeserialization) + " seconds");
 	scene->LoadOnlyCurrentSceneAssets(scene, Engine::GetRHI());
 	scene->RecreateModelsLoaded(Engine::GetRHI());
+
 	Shortcut::Clear();
 
 	ScriptManager& scriptManager = ScriptManager::GetInstance();
@@ -76,21 +74,21 @@ int main()
 #ifndef BUILD_MODE
 		Engine::HotReload();
 #endif
-		timer.Update();
+		Time::Update();
 		soundManager.Update();
 
 		if (Engine::IsRunning() && !Engine::IsPaused())
 		{
-			scriptManager.Update(timer.GetDeltaTime());
+			scriptManager.Update(Time::GetDeltaTime());
 
-			while (timer.Accumulate())
+			while (Time::Accumulate())
 			{
-				scriptManager.FixedUpdate(timer.GetFixedDeltaTime());
-				physics.FixedUpdate(timer.GetFixedDeltaTime());
+				scriptManager.FixedUpdate(Time::GetFixedDeltaTime());
+				physics.FixedUpdate(Time::GetFixedDeltaTime());
 			}
 
-			physics.Update(timer.GetDeltaTime());
-			scriptManager.LateUpdate(timer.GetDeltaTime());
+			physics.Update(Time::GetAlpha());
+			scriptManager.LateUpdate(Time::GetDeltaTime());
 		}
 
 		if (std::array<int, 2> size = window.GetFrameBufferSize(); size[0] == 0 || size[1] == 0)
@@ -106,7 +104,7 @@ int main()
 		window.SwapBuffers();
 		window.PollEvents();
 		InputManager::Update();
-		engine.StopGame(timer);
+		engine.StopGame();
 	}
 
 	Network::GetInstance().Destroy();

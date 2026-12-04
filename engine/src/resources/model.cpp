@@ -11,15 +11,15 @@ void Model::InstantiateIntoScene(Model* model, GameObject* parent, Scene* scene)
 
     auto ApplyTransform = [](GameObject* go, const Math::Matrix4x4& t)
     {
-        go->transform.SetPosition({ t.m[12], t.m[13], t.m[14] });
+        go->transform.SetLocalPosition({ t.m[12], t.m[13], t.m[14] });
 
         Math::Vector3D col0 = { t.m[0], t.m[1], t.m[2] };
         Math::Vector3D col1 = { t.m[4], t.m[5], t.m[6] };
         Math::Vector3D col2 = { t.m[8], t.m[9], t.m[10] };
-        go->transform.SetScale({ col0.Magnitude(), col1.Magnitude(), col2.Magnitude() } );
+        go->transform.SetLocalScale({ col0.Magnitude(), col1.Magnitude(), col2.Magnitude() } );
 
         Math::Matrix3x3 rotMat;
-        Math::Vector3D scale = go->transform.GetScale();
+        Math::Vector3D scale = go->transform.GetLocalScale();
         rotMat.m[0] = t.m[0] / scale.x;
         rotMat.m[1] = t.m[1] / scale.x;
         rotMat.m[2] = t.m[2] / scale.x;
@@ -29,7 +29,7 @@ void Model::InstantiateIntoScene(Model* model, GameObject* parent, Scene* scene)
         rotMat.m[6] = t.m[8] / scale.z;
         rotMat.m[7] = t.m[9] / scale.z;
         rotMat.m[8] = t.m[10] / scale.z;
-        go->transform.SetRotation(Math::Quaternion::FromRotationMatrix(rotMat));
+        go->transform.SetLocalRotation(Math::Quaternion::FromRotationMatrix(rotMat));
     };
 
     if (subMeshes.size() == 1)

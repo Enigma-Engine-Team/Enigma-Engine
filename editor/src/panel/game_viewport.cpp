@@ -106,17 +106,6 @@ void UI::GameViewportPanel::Draw()
 			ImGuizmo::DecomposeMatrixToComponents(modifiedGlobalMatrix.m, &localPos.x, &localRot.x, &localScale.x);
 
 		selectedGameObject->SetTransform(localPos, localRot, localScale);
-
-		if (!selectedGameObject->physicalBody)
-		{
-			ImGui::End();
-			return;
-		}
-		selectedGameObject->physicalBody->UpdatePhysicsTransform();
-
-		//Only work for direct children, need to be updated for gran children
-		for (GameObject* child : selectedGameObject->GetChildren())
-			child->physicalBody->UpdatePhysicsTransform();
 	}
 
     ImGui::End();

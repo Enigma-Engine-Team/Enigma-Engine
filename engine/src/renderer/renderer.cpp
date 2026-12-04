@@ -1,5 +1,4 @@
 ﻿#include "renderer/renderer.h"
-#include "scenes/scene_graph.h"
 #include "engine/engine.h"
 
 void Renderer::Create(RenderContext* context)
@@ -53,8 +52,6 @@ void Renderer::DrawFrame(Scene* scene)
                 scene->SetGameCam(scene->GetGameObject(i));
         }
     }
-
-    SceneGraph::GetInstance().Update(scene);
 
     EnigmaRHI::ICommandBuffer& cmd = ctx->commandPool->GetCommandBuffer();
 

@@ -228,7 +228,7 @@ Math::Quaternion Math::Quaternion::FromEuler(const Vector3D& eulerDeg)
 	);
 }
 
-Math::Vector3D Math::Quaternion::ToEuler()
+Math::Vector3D Math::Quaternion::ToEuler() const
 {
 	Vector3D euler;
 

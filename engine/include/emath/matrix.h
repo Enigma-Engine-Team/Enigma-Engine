@@ -199,6 +199,7 @@ namespace Math
 		Matrix4x4 Opposite() const;
 		Matrix4x4 Transposite() const;
 		Matrix4x4 Inverse() const;
+		Vector3D TransformPoint(const Vector3D& point) const;
 
 		Matrix4x4 AddMatrix(const Matrix4x4& mat) const;
 		Matrix4x4 AddMatrix(const MatrixND& mat) const;

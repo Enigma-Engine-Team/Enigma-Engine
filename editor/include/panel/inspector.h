@@ -21,18 +21,18 @@ namespace UI
 			UIData ui;
 		};
 
-		void DrawAllComponents(GameObject* currentGameOject);
+		void DrawAllComponents();
 
 		void DrawComponent(IComponent* component, const std::string &name, unsigned int textureID, const std::string& scriptTypeName = "");
-		void DrawTransform(GameObject* currentGameOject);
-		void DrawMaterial(GameObject* currentGameOject, unsigned int textureID);
+		void DrawTransform() const;
+		void DrawMaterial(unsigned int textureID);
 		void DrawTextureSlot(bool& useTexture, Texture& textureObj, unsigned int placeholderImg, const char* payloadType);
 
 		void DrawProperty(IComponent* component, const ComponentPropertyDescriptor& descriptor);
 		void DrawScriptProperty(Scripting::IScript* script, const Scripting::ScriptPropertyDescriptor& descriptor);
 
 		void DrawComponentEntry(const char* name, const char* icon, const std::string& search, const std::function<void()> &onAdd);
-		void DrawAddComponentPopUp(GameObject* current);
+		void DrawAddComponentPopUp();
 
 		std::string GetScriptRegistryName(const Scripting::IScript* script);
 

@@ -38,7 +38,8 @@ public:
     void SetGravityFactor(float _gravity) const;
 
     void UpdateObjectTransform(float alpha) const;
-    void UpdatePhysicsTransform();
+
+    static void UpdatePhysics(GameObject* go);
     void SetPhysicsPosition(Math::Vector3D positionAfterPhysics);
     void SetPhysicsRotation(Math::Quaternion rotationAfterPhysics);
 
@@ -48,22 +49,24 @@ public:
     void Rebuild();
     bool RegisterBodyToPhysics();
 
-    CollisionManager* collisionManager;
-    GameObject* gameObject;
-
 private:
-    Transform BuildBodyTransform(GameObject* go);
-    void UpdateWorldTransform(GameObject* go);
+    void UpdatePhysicsTransform();
     void ResetInterpolation(const Math::Vector3D& pos, const Math::Quaternion& rot);
     void SetActualParameters();
     JPH::ShapeRefC CreateCompound(const std::vector<Collider*> &coll);
 
+public:
+    CollisionManager* collisionManager;
+    GameObject* gameObject;
+
+private:
     std::vector<Collider*> colliders;
 
     Math::Vector3D physicsPosition;
     Math::Vector3D previousPhysicsPosition;
     Math::Quaternion physicsRotation;
     Math::Quaternion previousPhysicsRotation;
+
     MotionType motionType;
     Layers layer;
     Body* body;

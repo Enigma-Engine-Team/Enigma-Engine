@@ -1502,6 +1502,21 @@ Math::Matrix4x4 Math::Matrix4x4::Inverse() const
     return Matrix4x4(res);
 }
 
+Math::Vector3D Math::Matrix4x4::TransformPoint(const Vector3D& point) const
+{
+    Vector4D p(point.x, point.y, point.z, 1.f);
+    Vector4D transformed = MultiplyVector4D(p);
+
+    if (!IsEqualZero(transformed.w))
+    {
+        transformed.x /= transformed.w;
+        transformed.y /= transformed.w;
+        transformed.z /= transformed.w;
+    }
+
+    return Vector3D(transformed.x, transformed.y, transformed.z);
+}
+
 Math::Matrix4x4 Math::Matrix4x4::TranslateMatrix(Vector3D p)
 {
     return {

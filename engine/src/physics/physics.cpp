@@ -5,6 +5,12 @@
 #include "Jolt/RegisterTypes.h"
 #include "Jolt/Core/Factory.h"
 
+Physics& Physics::GetInstance()
+{
+	static Physics instance;
+	return instance;
+}
+
 void Physics::Create()
 {
 	if (JPH::Factory::sInstance)
@@ -78,16 +84,27 @@ void Physics::SetActive(bool enabled)
 	enable = enabled;
 }
 
-Physics& Physics::GetInstance()
+void Physics::AddSyncBody(Physicalbody *pb)
 {
-	static Physics instance;
-	return instance;
+	tempBodies.push_back(pb);
+}
+
+void Physics::RemoveSyncBody(const Physicalbody* pb)
+{
+	auto it = std::ranges::find(syncBodies, pb);
+	if (it != syncBodies.end())
+		syncBodies.erase(it);
+
+	it = std::ranges::find(tempBodies, pb);
+	if (it != tempBodies.end())
+		tempBodies.erase(it);
 }
 
 void Physics::SyncTransform()
 {
+	std::swap(tempBodies, syncBodies);
 	for (Physicalbody* pb : syncBodies)
-		pb->UpdatePhysicsTransform();
+		Physicalbody::UpdatePhysics(pb->gameObject);
 
 	syncBodies.clear();
 }
