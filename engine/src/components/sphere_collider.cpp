@@ -31,11 +31,8 @@ void SphereCollider::OnDraw(Math::Vector3D camPos)
 	Gizmos::DrawSphere(gameObject->transform.GetWorldPosition(), radius * gameObject->transform.GetWorldScale().x);
 }
 
-void SphereCollider::SetScale()
+void SphereCollider::SetScaleFromTransform()
 {
-	if (gameObject->transform.GetWorldScale().x == 0 || radius == 0)
-		return;
-
 	shape = new JPH::SphereShape(radius * GetGlobalScale(gameObject).x);
 	gameObject->physicalBody->RegisterBodyToPhysics();
 }
@@ -50,7 +47,11 @@ void SphereCollider::SetRadius(float _radius)
 	if (_radius <= 0.f)
 		_radius = 0.001f;
 
+	if (_radius == radius)
+		return;
+
 	this->radius = _radius;
+	rebuild |= ERebuild::Rebuild;
 	shape = new JPH::SphereShape(radius * GetGlobalScale(gameObject).x);
 	gameObject->physicalBody->RegisterBodyToPhysics();
 }

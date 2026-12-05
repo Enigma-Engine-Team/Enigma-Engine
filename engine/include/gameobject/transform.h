@@ -30,8 +30,6 @@ public:
 
 	void SetWorldPosition(Math::Vector3D worldPos);
 	void SetWorldRotation(Math::Quaternion worldRot);
-	//To modify the world scale, we need to modify the local scale based on the parent's world scale
-	void SetWorldScale(Math::Vector3D wScale);
 
 	Math::Vector3D GetLocalPosition() const { return localPosition; }
 	Math::Quaternion GetLocalRotation() const { return localRotation; }
@@ -47,7 +45,6 @@ public:
 
 private:
 	//Physics use only
-	friend class Physicalbody;
 	void SetWorldPositionForPhysics(Math::Vector3D worldPos);
 	void SetWorldRotationForPhysics(Math::Quaternion worldRot);
 	void UpdatePhysicsRegistration(ETransformChanged changed);
@@ -59,7 +56,6 @@ private:
 	void ExtractWorldRotationFromGlobal();
 	void ExtractWorldScaleFromGlobal();
 
-	RTTR_REGISTRATION_FRIEND
 	void RTTRSetPosition(const Math::Vector3D pos) { SetLocalPosition(pos, ETransformSync::Teleport); }
 
 public:
@@ -68,6 +64,10 @@ public:
 	bool isDirty = true;
 
 private:
+	RTTR_REGISTRATION_FRIEND
+	friend class Physicalbody;
+	friend class Collider;
+
 	//Used to track changes in the transform for physics registration
 	ETransformChanged transformChanged = ETransformChanged::None;
 	ETransformSync pendingSync = ETransformSync::Move;

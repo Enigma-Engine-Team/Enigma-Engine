@@ -9,7 +9,7 @@ public:
 	SphereCollider() = default;
 	void Create() override;
 	void OnDraw(Math::Vector3D camPos = Math::Vector3D::Zero) override;
-	void SetScale() override;
+	void SetScaleFromTransform() override;
 	void Destroy() override;
 
 	float GetRadius() const { return radius; }

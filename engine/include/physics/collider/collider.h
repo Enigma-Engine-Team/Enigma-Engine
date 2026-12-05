@@ -6,13 +6,19 @@
 #include "emath/emath.h"
 #include "../../utilities/macro.h"
 
+enum class ERebuild
+{
+	None = 0,
+	Rebuild = 1 << 1,
+};
+
 class ENIGMA_API Collider : public IComponent
 {
 public:
 	void SetParent(GameObject* parent) override;
 	void Create() override;
 	void Destroy() override;
-	virtual void SetScale() {}
+	virtual void SetScaleFromTransform() {}
 
 	void SetPosition(Math::Vector3D pos);
 	void SetRotationFromEuler(Math::Vector3D rot);
@@ -28,7 +34,14 @@ protected:
 	JPH::ShapeRefC shape = nullptr;
 	Math::Vector3D position{};
 	Math::Quaternion rotation{};
+	ERebuild rebuild = ERebuild::None;
 
 private:
 	RTTR_ENABLE(IComponent)
+	friend class Physicalbody;
 };
+
+inline ERebuild operator| (ERebuild a, ERebuild b) { return (ERebuild)(static_cast<std::underlying_type_t<ERebuild>>(a) | static_cast<std::underlying_type_t<ERebuild>>(b)); }
+inline ERebuild operator& (ERebuild a, ERebuild b) { return (ERebuild)(static_cast<std::underlying_type_t<ERebuild>>(a) & static_cast<std::underlying_type_t<ERebuild>>(b)); }
+inline ERebuild& operator|= (ERebuild& a, const ERebuild b){ a = a | b; return a; }
+inline ERebuild& operator&= (ERebuild& a, const ERebuild b){ a = a & b; return a; }

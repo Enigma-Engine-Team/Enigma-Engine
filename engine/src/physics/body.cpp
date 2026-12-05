@@ -13,8 +13,8 @@ Body::Body(const JPH::BodyCreationSettings& settings)
 Body::Body(const JPH::ShapeRefC& shape, const Transform& transform, MotionType mt, Layers layer)
 {
 	JPH::ShapeRefC shapeSettings = shape;
-	Math::Vector3D pos = transform.GetLocalPosition();
-	Math::Quaternion rot = transform.GetLocalRotation();
+	Math::Vector3D pos = transform.GetWorldPosition();
+	Math::Quaternion rot = transform.GetWorldRotation();
 	JPH::Vec3 shapePos(pos.x, pos.y, pos.z);
 	JPH::Quat shapeRot(rot.x, rot.y, rot.z, rot.w);
 

@@ -12,7 +12,7 @@ public:
 	void Create() override;
 	void SetComponent() override;
 	void OnDraw(Math::Vector3D camPos = Math::Vector3D::Zero) override;
-	void SetScale() override;
+	void SetScaleFromTransform() override;
 	void Destroy() override;
 
 	Math::Vector3D GetScale() const { return scale; }

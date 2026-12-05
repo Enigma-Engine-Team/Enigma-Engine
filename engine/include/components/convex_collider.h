@@ -8,7 +8,7 @@ public:
     ConvexCollider() = default;
     void Create() override;
     void OnDraw(Math::Vector3D camPos = Math::Vector3D::Zero) override;
-    void SetScale() override;
+    void SetScaleFromTransform() override;
     static JPH::ShapeRefC CreateShape(GameObject* go);
     static JPH::ShapeRefC CreateShape(GameObject* go, std::vector<Mesh*>& meshes);
 private:

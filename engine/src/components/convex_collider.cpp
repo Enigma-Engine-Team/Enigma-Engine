@@ -35,7 +35,7 @@ void ConvexCollider::OnDraw(Math::Vector3D camPos)
     Gizmos::DrawMesh(meshes, gameObject->transform.GetGlobalMatrix());
 }
 
-void ConvexCollider::SetScale()
+void ConvexCollider::SetScaleFromTransform()
 {
     shape = CreateShape(gameObject);
 }

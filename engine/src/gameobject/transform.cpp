@@ -13,26 +13,23 @@ RTTR_REGISTRATION
 
 void Transform::SetTransform(const Math::Vector3D pos, const Math::Quaternion rot, const Math::Vector3D scale)
 {
-	if (pos != localPosition)
-		SetLocalPosition(pos);
-	if (rot != localRotation)
-		SetLocalRotation(rot);
-	if (scale != localScale)
-		SetLocalScale(scale);
+	SetLocalPosition(pos);
+	SetLocalRotation(rot);
+	SetLocalScale(scale);
 }
 
 void Transform::SetTransform(const Math::Vector3D pos, const Math::Vector3D rot, const Math::Vector3D scale)
 {
-	if (pos != localPosition)
-		SetLocalPosition(pos);
-	if (rot != localRotation.ToEuler())
-		SetLocalRotationToEuler(rot);
-	if (scale != localScale)
-		SetLocalScale(scale);
+	SetLocalPosition(pos);
+	SetLocalRotationToEuler(rot);
+	SetLocalScale(scale);
 }
 
 void Transform::SetLocalPosition(const Math::Vector3D localPos, const ETransformSync sync)
 {
+	if (localPos == localPosition)
+		return;
+
 	localPosition = localPos;
 	pendingSync = sync;
 	UpdatePhysicsRegistration(ETransformChanged::Position);
@@ -41,6 +38,9 @@ void Transform::SetLocalPosition(const Math::Vector3D localPos, const ETransform
 
 void Transform::SetLocalRotation(const Math::Quaternion localRot)
 {
+	if (localRot == localRotation)
+		return;
+
 	localRotation = localRot;
 	UpdatePhysicsRegistration(ETransformChanged::Rotation);
 	UpdateParenting();
@@ -48,12 +48,19 @@ void Transform::SetLocalRotation(const Math::Quaternion localRot)
 
 void Transform::SetLocalRotationToEuler(const Math::Vector3D localRot)
 {
-	Math::Quaternion rotQuat = Math::Quaternion::FromEuler(localRot);
+	const Math::Quaternion rotQuat = Math::Quaternion::FromEuler(localRot);
+
+	if (rotQuat == localRotation)
+		return;
+
 	SetLocalRotation(rotQuat);
 }
 
 void Transform::SetLocalScale(const Math::Vector3D locScale)
 {
+	if (locScale == localScale)
+		return;
+
 	localScale = locScale;
 	UpdatePhysicsRegistration(ETransformChanged::Scale);
 	UpdateParenting();
@@ -61,26 +68,22 @@ void Transform::SetLocalScale(const Math::Vector3D locScale)
 
 void Transform::SetWorldPosition(const Math::Vector3D worldPos)
 {
+	if (worldPos == worldPosition)
+		return;
+
 	SetWorldPositionForPhysics(worldPos);
 	UpdatePhysicsRegistration(ETransformChanged::Position);
 }
 
 void Transform::SetWorldRotation(const Math::Quaternion worldRot)
 {
+	if (worldRot == worldRotation)
+		return;
+
 	SetWorldRotationForPhysics(worldRot);
 	UpdatePhysicsRegistration(ETransformChanged::Rotation);
 }
 
-//To modify the world scale, we need to modify the local scale based on the parent's world scale
-void Transform::SetWorldScale(const Math::Vector3D wScale)
-{
-	if (wScale == worldScale)
-		return;
-
-	localScale = wScale;
-	UpdateParenting();
-	UpdatePhysicsRegistration(ETransformChanged::Scale);
-}
 
 void Transform::SetGlobalMatrix(const Math::Matrix4x4 &matrix)
 {
@@ -92,9 +95,16 @@ void Transform::SetGlobalMatrix(const Math::Matrix4x4 &matrix)
 
 void Transform::SetWorldPositionForPhysics(const Math::Vector3D worldPos)
 {
+	if (worldPos == worldPosition)
+		return;
+
 	localPosition = worldPos;
-	if (GameObject* parent = gameObject->GetParent())
-		localPosition = parent->transform.global.Inverse().TransformPoint(worldPos);
+
+	if (gameObject)
+	{
+		if (GameObject* parent = gameObject->GetParent())
+			localPosition = parent->transform.global.Inverse().TransformPoint(worldPos);
+	}
 
 	UpdateParenting();
 }
@@ -104,10 +114,13 @@ void Transform::SetWorldRotationForPhysics(const Math::Quaternion worldRot)
 	if (worldRotation == worldRot)
 		return;
 
-	if (GameObject* parent = gameObject->GetParent())
-		localRotation = parent->transform.worldRotation.Inverse() * worldRot;
-	else
-		localRotation = worldRot;
+	localRotation = worldRot;
+
+	if (gameObject)
+	{
+		if (GameObject* parent = gameObject->GetParent())
+			localRotation = parent->transform.worldRotation.Inverse() * worldRot;
+	}
 
 	UpdateParenting();
 }

@@ -28,13 +28,14 @@ void Physicalbody::Destroy()
         Physics& physics = Physics::GetInstance();
         physics.RemoveSyncBody(this);
 
+        gameObject->transform.transformChanged = ETransformChanged::None;
+
         JPH::BodyInterface* bodyInterface = physics.GetBodyInterface();
         bodyInterface->SetUserData(body->GetBodyID(), 0);
         bodyInterface->RemoveBody(body->GetBodyID());
         bodyInterface->DestroyBody(body->GetBodyID());
         delete body;
         body = nullptr;
-        gameObject->transform.transformChanged = ETransformChanged::None;
     }
 }
 
@@ -274,10 +275,9 @@ void Physicalbody::Rebuild()
 
     if (!body)
     {
-        const Transform bodyTransform(gameObject->transform);
-        body = new Body(finalShape, bodyTransform, motionType, layer);
+        body = new Body(finalShape, gameObject->transform, motionType, layer);
         Physics::GetInstance().GetBodyInterface()->SetUserData(body->GetBodyID(), reinterpret_cast<JPH::uint64>(this));
-        ResetInterpolation(bodyTransform.GetLocalPosition(), bodyTransform.GetLocalRotation());
+        ResetInterpolation(gameObject->transform.GetWorldPosition(), gameObject->transform.GetWorldRotation());
     }
     else
     {
@@ -310,14 +310,25 @@ void Physicalbody::UpdatePhysicsTransform()
         return;
 
     ETransformChanged& transformChanged = gameObject->transform.transformChanged;
+    ERebuild rebuild = ERebuild::None;
 
-    if ((transformChanged & ETransformChanged::Scale) != ETransformChanged::None)
+    for (Collider* collider : colliders)
     {
-        for (Collider* collider : colliders)
-            collider->SetScale();
-        Rebuild();
+        if ((transformChanged & ETransformChanged::Scale) != ETransformChanged::None)
+        {
+            collider->SetScaleFromTransform();
+            rebuild |= ERebuild::Rebuild;
+        }
+        else if ((collider->rebuild & ERebuild::Rebuild) != ERebuild::None)
+        {
+            collider->rebuild = ERebuild::None;
+            rebuild |= ERebuild::Rebuild;
+        }
     }
 
+    if (rebuild == ERebuild::Rebuild)
+        Rebuild();
+    
     transformChanged = ETransformChanged::None;
 
     Math::Vector3D newPos = gameObject->transform.GetWorldPosition();

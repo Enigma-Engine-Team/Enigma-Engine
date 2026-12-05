@@ -10,6 +10,7 @@ void Collider::SetParent(GameObject *_parent)
 
 void Collider::Create()
 {
+	rebuild |= ERebuild::Rebuild;
 	if (!gameObject->physicalBody)
 		gameObject->physicalBody = new Physicalbody(gameObject);
 
@@ -22,8 +23,12 @@ void Collider::Destroy()
 		pb->RemoveCollider(this);
 }
 
-void Collider::SetPosition(Math::Vector3D pos)
+void Collider::SetPosition(const Math::Vector3D pos)
 {
+	if (pos == position)
+		return;
+
+	rebuild |= ERebuild::Rebuild;
 	position = pos;
 	if (gameObject->physicalBody)
 		gameObject->physicalBody->RegisterBodyToPhysics();
@@ -31,7 +36,12 @@ void Collider::SetPosition(Math::Vector3D pos)
 
 void Collider::SetRotationFromEuler(Math::Vector3D rot)
 {
-	rotation = Math::Quaternion::FromEuler(rot);
+	Math::Quaternion rotQuat = Math::Quaternion::FromEuler(rot);
+	if (rotQuat == rotation)
+		return;
+
+	rebuild |= ERebuild::Rebuild;
+	rotation = rotQuat;
 	if (gameObject->physicalBody)
 		gameObject->physicalBody->RegisterBodyToPhysics();
 }
