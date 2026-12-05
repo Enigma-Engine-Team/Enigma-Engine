@@ -170,12 +170,17 @@ void UI::InspectorPanel::DrawTransform() const
 		Math::Vector3D position = transform.GetLocalPosition();
 		Math::Vector3D eulerRotation = transform.GetLocalRotationToEuler();
 		Math::Vector3D scale = transform.GetLocalScale();
+		bool transformChanged = false;
 
-		CreateVector3Control("Position", &position);
-		CreateVector3Control("Rotation", &eulerRotation);
-		CreateVector3Control("Scale", &scale, true);
+		if (CreateVector3Control("Position", &position))
+			transformChanged = true;
+		if (CreateVector3Control("Rotation", &eulerRotation))
+			transformChanged = true;
+		if (CreateVector3Control("Scale", &scale, true))
+			transformChanged = true;
 
-		currentGameObject->SetTransform(position, eulerRotation, scale);
+		if (transformChanged)
+			currentGameObject->SetTransform(position, eulerRotation, scale);
 
 		ImGui::Unindent();
 	}
