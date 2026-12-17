@@ -18,6 +18,7 @@ class ENIGMA_API Transform
 {
 public:
 	enum class ETransformSync { Move, Teleport, TeleportResetVelocity };
+	enum class EUpdateCall { Physics, Transform };
 
 	Transform() = default;
 	void SetTransform(Math::Vector3D pos, Math::Quaternion rot, Math::Vector3D scale);
@@ -48,7 +49,7 @@ private:
 	void SetWorldPositionForPhysics(Math::Vector3D worldPos);
 	void SetWorldRotationForPhysics(Math::Quaternion worldRot);
 	void UpdatePhysicsRegistration(ETransformChanged changed);
-	void UpdateParenting();
+	void UpdateParenting(EUpdateCall call = EUpdateCall::Transform);
 
 	void SetGlobalMatrix(const Math::Matrix4x4& matrix);
 	//Extract world position, rotation and scale from global matrix

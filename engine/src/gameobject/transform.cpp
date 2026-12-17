@@ -85,14 +85,6 @@ void Transform::SetWorldRotation(const Math::Quaternion worldRot)
 }
 
 
-void Transform::SetGlobalMatrix(const Math::Matrix4x4 &matrix)
-{
-	global = matrix;
-	ExtractWorldPositionFromGlobal();
-	ExtractWorldRotationFromGlobal();
-	ExtractWorldScaleFromGlobal();
-}
-
 void Transform::SetWorldPositionForPhysics(const Math::Vector3D worldPos)
 {
 	if (worldPos == worldPosition)
@@ -106,7 +98,7 @@ void Transform::SetWorldPositionForPhysics(const Math::Vector3D worldPos)
 			localPosition = parent->transform.global.Inverse().TransformPoint(worldPos);
 	}
 
-	UpdateParenting();
+	UpdateParenting(EUpdateCall::Physics);
 }
 
 void Transform::SetWorldRotationForPhysics(const Math::Quaternion worldRot)
@@ -122,7 +114,7 @@ void Transform::SetWorldRotationForPhysics(const Math::Quaternion worldRot)
 			localRotation = parent->transform.worldRotation.Inverse() * worldRot;
 	}
 
-	UpdateParenting();
+	UpdateParenting(EUpdateCall::Physics);
 }
 
 void Transform::UpdatePhysicsRegistration(const ETransformChanged changed)
@@ -138,19 +130,30 @@ void Transform::UpdatePhysicsRegistration(const ETransformChanged changed)
 	}
 }
 
-void Transform::UpdateParenting()
+void Transform::UpdateParenting(const EUpdateCall call)
 {
 	if (!gameObject)
 		return;
 
 	isDirty = true;
+	if (gameObject->physicalBody && call == EUpdateCall::Transform)
+		gameObject->physicalBody->RegisterBodyToPhysics();
 
 	local = Math::Quaternion::TRS(localPosition, localRotation, localScale);
 	if (GameObject* parent = gameObject->GetParent())
 		SetGlobalMatrix(parent->transform.global * local);
 
 	for (GameObject* child : gameObject->GetChildren())
-		child->transform.UpdateParenting();
+		child->transform.UpdateParenting(call);
+}
+
+
+void Transform::SetGlobalMatrix(const Math::Matrix4x4& matrix)
+{
+	global = matrix;
+	ExtractWorldPositionFromGlobal();
+	ExtractWorldRotationFromGlobal();
+	ExtractWorldScaleFromGlobal();
 }
 
 void Transform::ExtractWorldPositionFromGlobal()

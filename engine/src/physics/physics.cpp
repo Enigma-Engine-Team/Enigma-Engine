@@ -84,7 +84,7 @@ void Physics::SetActive(bool enabled)
 	enable = enabled;
 }
 
-void Physics::AddSyncBody(Physicalbody *pb)
+void Physics::AddSyncBody(Physicalbody* pb)
 {
 	tempBodies.push_back(pb);
 }
@@ -93,7 +93,7 @@ void Physics::RemoveSyncBody(const Physicalbody* pb)
 {
 	auto it = std::ranges::find(syncBodies, pb);
 	if (it != syncBodies.end())
-		syncBodies.erase(it);
+		*it = nullptr;
 
 	it = std::ranges::find(tempBodies, pb);
 	if (it != tempBodies.end())
@@ -103,8 +103,12 @@ void Physics::RemoveSyncBody(const Physicalbody* pb)
 void Physics::SyncTransform()
 {
 	std::swap(tempBodies, syncBodies);
+
 	for (Physicalbody* pb : syncBodies)
-		Physicalbody::UpdatePhysics(pb->gameObject);
+	{
+		if (pb != nullptr)
+			pb->UpdatePhysicsTransform();
+	}
 
 	syncBodies.clear();
 }

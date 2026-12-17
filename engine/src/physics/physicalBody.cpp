@@ -19,6 +19,7 @@ Physicalbody::Physicalbody(GameObject* go)
     motionType = MotionType::STATIC;
     layer = Layers::NON_MOVING;
     body = nullptr;
+    waitUpdate = false;
 }
 
 void Physicalbody::Destroy()
@@ -29,6 +30,7 @@ void Physicalbody::Destroy()
         physics.RemoveSyncBody(this);
 
         gameObject->transform.transformChanged = ETransformChanged::None;
+        waitUpdate = false;
 
         JPH::BodyInterface* bodyInterface = physics.GetBodyInterface();
         bodyInterface->SetUserData(body->GetBodyID(), 0);
@@ -199,7 +201,6 @@ void Physicalbody::SetGravityFactor(float _gravity) const
 
 
 
-
 void Physicalbody::UpdateObjectTransform(float alpha) const
 {
     if (alpha < 0.0f)
@@ -214,14 +215,53 @@ void Physicalbody::UpdateObjectTransform(float alpha) const
     gameObject->transform.SetWorldRotationForPhysics(newRot);
 }
 
-void Physicalbody::UpdatePhysics(GameObject* go)
+void Physicalbody::UpdatePhysicsTransform()
 {
-    Physicalbody* pb = go->physicalBody;
-    if (pb)
-        pb->UpdatePhysicsTransform();
+    if (!body || !waitUpdate)
+        return;
 
-    for (GameObject* child : go->GetChildren())
-        UpdatePhysics(child);
+    waitUpdate = false;
+
+    ETransformChanged& transformChanged = gameObject->transform.transformChanged;
+    ERebuild rebuild = ERebuild::None;
+
+    for (Collider* collider : colliders)
+    {
+        if ((transformChanged & ETransformChanged::Scale) != ETransformChanged::None)
+        {
+            collider->SetScaleFromTransform();
+            rebuild |= ERebuild::Rebuild;
+        }
+        else if ((collider->rebuild & ERebuild::Rebuild) != ERebuild::None)
+        {
+            collider->rebuild = ERebuild::None;
+            rebuild |= ERebuild::Rebuild;
+        }
+    }
+
+    if (rebuild == ERebuild::Rebuild)
+        Rebuild();
+
+    transformChanged = ETransformChanged::None;
+
+    Math::Vector3D newPos = gameObject->transform.GetWorldPosition();
+    Math::Quaternion newRot = gameObject->transform.GetWorldRotation();
+
+    Physics::GetInstance().GetBodyInterface()->SetPositionAndRotation(
+        body->GetBodyID(),
+        JPH::Vec3(newPos.x, newPos.y, newPos.z),
+        JPH::Quat(newRot.x, newRot.y, newRot.z, newRot.w),
+        JPH::EActivation::Activate
+    );
+
+    //Waiting to set with "Teleport, Move, TeleportResetVelocity" in Transform
+    ResetInterpolation(newPos, newRot);
+
+    if (motionType == MotionType::STATIC)
+        return;
+
+    body->GetBody()->SetLinearVelocity(JPH::Vec3::sZero());
+    body->GetBody()->SetAngularVelocity(JPH::Vec3::sZero());
 }
 
 void Physicalbody::SetPhysicsPosition(const Math::Vector3D positionAfterPhysics)
@@ -235,6 +275,7 @@ void Physicalbody::SetPhysicsRotation(const Math::Quaternion rotationAfterPhysic
     previousPhysicsRotation = physicsRotation;
     physicsRotation = rotationAfterPhysics;
 }
+
 
 
 void Physicalbody::AddBody(Body* _body)
@@ -296,60 +337,16 @@ void Physicalbody::Rebuild()
 
 bool Physicalbody::RegisterBodyToPhysics()
 {
-    if (!body)
+    if (!body || waitUpdate)
         return false;
+
+    waitUpdate = true;
 
     Physics::GetInstance().AddSyncBody(this);
     return true;
 }
 
 
-void Physicalbody::UpdatePhysicsTransform()
-{
-    if (!body)
-        return;
-
-    ETransformChanged& transformChanged = gameObject->transform.transformChanged;
-    ERebuild rebuild = ERebuild::None;
-
-    for (Collider* collider : colliders)
-    {
-        if ((transformChanged & ETransformChanged::Scale) != ETransformChanged::None)
-        {
-            collider->SetScaleFromTransform();
-            rebuild |= ERebuild::Rebuild;
-        }
-        else if ((collider->rebuild & ERebuild::Rebuild) != ERebuild::None)
-        {
-            collider->rebuild = ERebuild::None;
-            rebuild |= ERebuild::Rebuild;
-        }
-    }
-
-    if (rebuild == ERebuild::Rebuild)
-        Rebuild();
-    
-    transformChanged = ETransformChanged::None;
-
-    Math::Vector3D newPos = gameObject->transform.GetWorldPosition();
-    Math::Quaternion newRot = gameObject->transform.GetWorldRotation();
-
-    Physics::GetInstance().GetBodyInterface()->SetPositionAndRotation(
-        body->GetBodyID(),
-        JPH::Vec3(newPos.x, newPos.y, newPos.z),
-        JPH::Quat(newRot.x, newRot.y, newRot.z, newRot.w),
-        JPH::EActivation::Activate
-    );
-
-    SetPhysicsPosition(newPos);
-    SetPhysicsRotation(newRot);
-
-    if (motionType == MotionType::STATIC)
-        return;
-
-    body->GetBody()->SetLinearVelocity(JPH::Vec3::sZero());
-    body->GetBody()->SetAngularVelocity(JPH::Vec3::sZero());
-}
 
 void Physicalbody::ResetInterpolation(const Math::Vector3D& pos, const Math::Quaternion& rot)
 {

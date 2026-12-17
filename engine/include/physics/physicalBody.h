@@ -39,7 +39,6 @@ public:
 
     void UpdateObjectTransform(float alpha) const;
 
-    static void UpdatePhysics(GameObject* go);
     void SetPhysicsPosition(Math::Vector3D positionAfterPhysics);
     void SetPhysicsRotation(Math::Quaternion rotationAfterPhysics);
 
@@ -60,6 +59,7 @@ public:
     GameObject* gameObject;
 
 private:
+    friend class Physics;
     std::vector<Collider*> colliders;
 
     Math::Vector3D physicsPosition;
@@ -70,4 +70,6 @@ private:
     MotionType motionType;
     Layers layer;
     Body* body;
+
+    bool waitUpdate = false;
 };
